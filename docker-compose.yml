@@ -1,0 +1,75 @@
+# Kids game network: Minecraft + TeamSpeak 6, reachable over Tailscale.
+#
+# Minecraft and TeamSpeak share the Tailscale container's network stack
+# (network_mode: service:tailscale), so they're reachable at the tailnet
+# hostname/IP without opening anything to the internet.
+#
+#   Minecraft:  <TS_HOSTNAME>:25565
+#   TeamSpeak:  <TS_HOSTNAME>  (voice 9987/udp)
+
+services:
+  tailscale:
+    image: tailscale/tailscale:latest
+    container_name: tailscale
+    hostname: ${TS_HOSTNAME:-kids-game-net}
+    environment:
+      - TS_AUTHKEY=${TS_AUTHKEY}
+      - TS_HOSTNAME=${TS_HOSTNAME:-kids-game-net}
+      - TS_STATE_DIR=/var/lib/tailscale
+      - TS_USERSPACE=false
+    volumes:
+      - tailscale-state:/var/lib/tailscale
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    cap_add:
+      - NET_ADMIN
+      - SYS_MODULE
+    # Optional: also expose on the local LAN. Remove to keep it tailnet-only.
+    ports:
+      - "25565:25565"       # Minecraft
+      - "9987:9987/udp"     # TeamSpeak voice
+      - "30033:30033"       # TeamSpeak file transfer
+    restart: unless-stopped
+
+  minecraft:
+    image: itzg/minecraft-server:latest
+    container_name: minecraft
+    network_mode: service:tailscale
+    depends_on:
+      - tailscale
+    environment:
+      EULA: "TRUE"
+      TYPE: ${MC_TYPE:-PAPER}
+      VERSION: ${MC_VERSION:-LATEST}
+      MEMORY: ${MC_MEMORY:-4G}
+      MOTD: ${MC_MOTD:-Kids Game Net}
+      DIFFICULTY: ${MC_DIFFICULTY:-easy}
+      MODE: ${MC_MODE:-survival}
+      ENABLE_WHITELIST: "TRUE"
+      ENFORCE_WHITELIST: "TRUE"
+      WHITELIST: ${MC_WHITELIST:-}
+      OPS: ${MC_OPS:-}
+      TZ: ${TZ:-America/Los_Angeles}
+    volumes:
+      - minecraft-data:/data
+    tty: true
+    stdin_open: true
+    restart: unless-stopped
+
+  teamspeak:
+    image: teamspeaksystems/teamspeak6-server:latest
+    container_name: teamspeak
+    network_mode: service:tailscale
+    depends_on:
+      - tailscale
+    environment:
+      TSSERVER_LICENSE_ACCEPTED: accept
+      TZ: ${TZ:-America/Los_Angeles}
+    volumes:
+      - teamspeak-data:/var/tsserver
+    restart: unless-stopped
+
+volumes:
+  tailscale-state:
+  minecraft-data:
+  teamspeak-data:

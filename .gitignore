@@ -1,0 +1,21 @@
+# Secrets (Tailscale auth key etc.) — commit .env.example instead
+.env
+.env.*
+!.env.example
+
+# Local data, in case named volumes are swapped for bind mounts
+data/
+tailscale-state/
+minecraft-data/
+teamspeak-data/
+
+# Overrides for local tweaks
+docker-compose.override.yml
+compose.override.yml
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
