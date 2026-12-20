@@ -1,4 +1,4 @@
-# Kids game network: Minecraft + TeamSpeak 6, reachable over Tailscale.
+# Kids game network: Minecraft + TeamSpeak 3, reachable over Tailscale.
 #
 # Minecraft and TeamSpeak share the Tailscale container's network stack
 # (network_mode: service:tailscale), so they're reachable at the tailnet
@@ -45,31 +45,52 @@ services:
       MOTD: ${MC_MOTD:-Kids Game Net}
       DIFFICULTY: ${MC_DIFFICULTY:-easy}
       MODE: ${MC_MODE:-survival}
-      ENABLE_WHITELIST: "TRUE"
-      ENFORCE_WHITELIST: "TRUE"
-      WHITELIST: ${MC_WHITELIST:-}
       OPS: ${MC_OPS:-}
       TZ: ${TZ:-America/Los_Angeles}
     volumes:
       - minecraft-data:/data
     tty: true
     stdin_open: true
+    labels:
+      - docker-volume-backup.stop-during-backup=true
     restart: unless-stopped
 
   teamspeak:
-    image: teamspeaksystems/teamspeak6-server:latest
+    image: teamspeak:latest
     container_name: teamspeak
     network_mode: service:tailscale
     depends_on:
       - tailscale
     environment:
-      TSSERVER_LICENSE_ACCEPTED: accept
+      TS3SERVER_LICENSE: accept
       TZ: ${TZ:-America/Los_Angeles}
     volumes:
-      - teamspeak-data:/var/tsserver
+      - teamspeak3-data:/var/ts3server
+    labels:
+      - docker-volume-backup.stop-during-backup=true
+    restart: unless-stopped
+
+  # Nightly backup of all volumes to BACKUP_DIR. Containers labelled
+  # stop-during-backup are stopped for the few seconds the archive takes,
+  # so the world and TeamSpeak DB are copied in a consistent state.
+  backup:
+    image: offen/docker-volume-backup:v2
+    container_name: backup
+    environment:
+      BACKUP_CRON_EXPRESSION: ${BACKUP_CRON:-0 4 * * *}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-14}
+      BACKUP_FILENAME: kids-game-net-%Y-%m-%dT%H-%M-%S.tar.gz
+      BACKUP_PRUNING_PREFIX: kids-game-net-
+      TZ: ${TZ:-America/Los_Angeles}
+    volumes:
+      - minecraft-data:/backup/minecraft-data:ro
+      - teamspeak3-data:/backup/teamspeak3-data:ro
+      - tailscale-state:/backup/tailscale-state:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ${BACKUP_DIR:?set BACKUP_DIR in .env}:/archive
     restart: unless-stopped
 
 volumes:
   tailscale-state:
   minecraft-data:
-  teamspeak-data:
+  teamspeak3-data:

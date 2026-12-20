@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Infrastructure-only repo: a single Docker Compose stack for a private kids' game network (Minecraft + TeamSpeak 6), reachable over Tailscale. No application code, build, or tests. Remote: `git@github.com:marcus-luck/KidsGameNet.git`.
+Infrastructure-only repo: a single Docker Compose stack for a private kids' game network (Minecraft + TeamSpeak 3), reachable over Tailscale. No application code, build, or tests. Remote: `git@github.com:marcus-luck/KidsGameNet.git`.
 
 ## Commands
 
@@ -16,16 +16,17 @@ docker compose pull && docker compose up -d   # update images (all pinned to :la
 docker attach minecraft          # MC server console (tty/stdin enabled); detach with Ctrl-p Ctrl-q
 ```
 
-The TeamSpeak admin privilege key is only printed in `docker logs teamspeak` on first start.
+The TeamSpeak admin privilege key (`token=...`) is only printed in `docker logs teamspeak` on first start.
 
 ## Architecture
 
 - `tailscale` owns the network namespace. `minecraft` and `teamspeak` use `network_mode: service:tailscale`, so they have **no networking of their own** — any port publishing goes on the `tailscale` service's `ports:`, never on the other two (Compose rejects `ports` with `network_mode: service:`). Removing that `ports:` block makes the stack tailnet-only.
-- Services sharing the namespace must not bind conflicting ports (MC 25565; TS 9987/udp, 30033/tcp, 10080/tcp query).
-- All state lives in named volumes (`tailscale-state`, `minecraft-data`, `teamspeak-data`). Tailscale state persists, so `TS_AUTHKEY` only matters on first join.
+- Services sharing the namespace must not bind conflicting ports (MC 25565; TS 9987/udp, 30033/tcp, 10011/tcp query).
+- All state lives in named volumes (`tailscale-state`, `minecraft-data`, `teamspeak3-data`).
+- `backup` (`offen/docker-volume-backup`) mounts every volume read-only under `/backup/<volume>` plus the Docker socket, and stops containers labelled `docker-volume-backup.stop-during-backup=true` while archiving. A new service with state needs both its volume mounted into `backup` and that label. Never label `tailscale` — the other services live in its network namespace. Archives go to `BACKUP_DIR` (OneDrive, outside the repo) so they're synced offsite; paths inside are `/backup/<volume>/...`. Tailscale state persists, so `TS_AUTHKEY` only matters on first join.
 - Config flows from `.env` (gitignored) via `${VAR:-default}` in the compose file. When adding a variable, add it to both `docker-compose.yml` (with a default) and `.env.example`.
-- Minecraft (`itzg/minecraft-server`) is configured entirely by env vars — see that image's docs rather than editing `server.properties` inside the volume. Whitelist is enforced; players are listed in `MC_WHITELIST`.
-- TeamSpeak 6 server is a beta image (`teamspeaksystems/teamspeak6-server`); its env var names and data path (`/var/tsserver`) may change between releases.
+- Minecraft (`itzg/minecraft-server`) is configured entirely by env vars — see that image's docs rather than editing `server.properties` inside the volume. No whitelist by design — Tailscale is the access control.
+- TeamSpeak is deliberately TS3 (official `teamspeak` image), not TS6: TS6 requires a myTeamSpeak account login, which is a no-go for the kids. Don't "upgrade" it.
 
 ## Conventions
 
