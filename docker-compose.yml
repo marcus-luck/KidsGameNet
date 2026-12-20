@@ -24,11 +24,11 @@ services:
     cap_add:
       - NET_ADMIN
       - SYS_MODULE
-    # Optional: also expose on the local LAN. Remove to keep it tailnet-only.
+    # Optional: also expose on the local machine. Remove to keep it tailnet-only.
     ports:
-      - "25565:25565"       # Minecraft
-      - "9987:9987/udp"     # TeamSpeak voice
-      - "30033:30033"       # TeamSpeak file transfer
+      - "127.0.0.1:25565:25565"       # Minecraft
+      - "127.0.0.1:9987:9987/udp"     # TeamSpeak voice
+      - "127.0.0.1:30033:30033"       # TeamSpeak file transfer
     restart: unless-stopped
 
   minecraft:
