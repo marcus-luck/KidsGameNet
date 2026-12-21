@@ -1,6 +1,6 @@
 # KidsGameNet
 
-Private Minecraft + TeamSpeak 3 server for the kids, reachable over Tailscale.
+Private Minecraft (Java + Bedrock) + TeamSpeak 3 server for the kids, reachable over Tailscale.
 
 ## Setup
 
@@ -23,7 +23,8 @@ Private Minecraft + TeamSpeak 3 server for the kids, reachable over Tailscale.
 
 Each player's device must be on the Tailscale network (install Tailscale and sign in / accept the share).
 
-- **Minecraft:** add server `kids-game-net` (or its Tailscale IP)
+- **Minecraft (Java):** add server `kids-game-net` (or its Tailscale IP)
+- **Minecraft (Bedrock, Windows/phone/tablet):** install Tailscale on the device and sign in, then in Minecraft go to Play → Servers → Add Server, with address `kids-game-net` and port `19132`. Players sign in with their normal Xbox/Microsoft account and don't need a Java account. The first time they connect, Minecraft may ask whether to trust the server. Accept it: that's expected, because the server doesn't use HTTPS.
 - **TeamSpeak:** in the TeamSpeak 3 client (no account needed), connect to `kids-game-net`, then use the admin key from step 5 to claim admin
 
 ## Day to day
@@ -49,3 +50,7 @@ The `backup` service archives all volumes nightly (`BACKUP_CRON`, default 4 AM) 
 ## Access
 
 There's no Minecraft whitelist: anyone on the tailnet (or your LAN, see `ports:` in `docker-compose.yml`) with a Java Edition account can join. To invite a kid, share the Tailscale node with them.
+
+Bedrock players come in through the Geyser + Floodgate plugins and show up in-game with a `.` in front of their gamertag (e.g. `.KidGamertag`). Use that name for `MC_OPS` or `/op`. Consoles (Xbox/Switch/PlayStation) can't join, because they can't run Tailscale.
+
+After a brand-new Minecraft Java release, Geyser can take a few days to catch up. If Bedrock joins break after an update, set `MC_VERSION` in `.env` to the previous version until a new Geyser build comes out.

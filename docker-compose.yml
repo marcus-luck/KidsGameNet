@@ -4,8 +4,9 @@
 # (network_mode: service:tailscale), so they're reachable at the tailnet
 # hostname/IP without opening anything to the internet.
 #
-#   Minecraft:  <TS_HOSTNAME>:25565
-#   TeamSpeak:  <TS_HOSTNAME>  (voice 9987/udp)
+#   Minecraft Java:     <TS_HOSTNAME>:25565
+#   Minecraft Bedrock:  <TS_HOSTNAME>:19132 (tcp signaling + udp, via Geyser)
+#   TeamSpeak:          <TS_HOSTNAME>  (voice 9987/udp)
 
 services:
   tailscale:
@@ -26,7 +27,9 @@ services:
       - SYS_MODULE
     # Optional: also expose on the local machine. Remove to keep it tailnet-only.
     ports:
-      - "127.0.0.1:25565:25565"       # Minecraft
+      - "127.0.0.1:25565:25565"       # Minecraft Java
+      - "127.0.0.1:19132:19132"       # Minecraft Bedrock signaling (Geyser NetherNet)
+      - "127.0.0.1:19132:19132/udp"   # Minecraft Bedrock game traffic
       - "127.0.0.1:9987:9987/udp"     # TeamSpeak voice
       - "127.0.0.1:30033:30033"       # TeamSpeak file transfer
     restart: unless-stopped
@@ -39,6 +42,7 @@ services:
       - tailscale
     environment:
       EULA: "TRUE"
+      # Must stay Paper/Spigot-based: Bedrock support comes from the plugins below.
       TYPE: ${MC_TYPE:-PAPER}
       VERSION: ${MC_VERSION:-LATEST}
       MEMORY: ${MC_MEMORY:-4G}
@@ -47,6 +51,13 @@ services:
       MODE: ${MC_MODE:-survival}
       OPS: ${MC_OPS:-}
       TZ: ${TZ:-America/Los_Angeles}
+      # Bedrock clients: Geyser translates the protocol (NetherNet: signaling on
+      # 19132/tcp, game traffic on 19132/udp),
+      # Floodgate lets Bedrock players join with their Xbox login, no Java account.
+      # Latest builds are fetched on each container start.
+      PLUGINS: |
+        https://download.geysermc.org/v2/projects/geyser/versions/latest/builds/latest/downloads/spigot
+        https://download.geysermc.org/v2/projects/floodgate/versions/latest/builds/latest/downloads/spigot
     volumes:
       - minecraft-data:/data
     tty: true
